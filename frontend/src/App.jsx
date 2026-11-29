@@ -37,6 +37,11 @@ import {
 import { marked } from 'marked';
 import { motion, AnimatePresence } from 'framer-motion';
 
+// In development Vite proxies /api to localhost:8000. In production the
+// frontend and FastAPI service may be deployed separately, so use VITE_API_URL.
+const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const apiUrl = (path) => `${API_URL}${path}`;
+
 const PIPELINE_STEPS = [
   { id: 'collect', label: 'News Collection Agent', desc: 'Queries DDG/Yahoo for raw news and triggers local scraper nodes' },
   { id: 'cluster', label: 'Event Clustering Agent', desc: 'Clusters incoming articles into event streams using keyword graph grouping' },
@@ -93,7 +98,7 @@ export default function App() {
     // 1. Fetch Google Client ID from backend config
     const getConfig = async () => {
       try {
-        const res = await fetch('/api/config');
+        const res = await fetch(apiUrl('/api/config'));
         const data = await res.json();
         if (data.google_client_id) {
           setGoogleClientId(data.google_client_id);
@@ -146,7 +151,7 @@ export default function App() {
     const token = localStorage.getItem('token');
     if (!token) return;
     try {
-      const res = await fetch('/api/auth/me', {
+      const res = await fetch(apiUrl('/api/auth/me'), {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -167,7 +172,7 @@ export default function App() {
 
   const fetchAnalytics = async () => {
     try {
-      const res = await fetch('/api/analytics');
+      const res = await fetch(apiUrl('/api/analytics'));
       if (res.ok) {
         const data = await res.json();
         setSystemAnalytics(data);
@@ -179,7 +184,7 @@ export default function App() {
 
   const fetchTrending = async () => {
     try {
-      const res = await fetch('/api/trending');
+      const res = await fetch(apiUrl('/api/trending'));
       if (res.ok) {
         const data = await res.json();
         setTrendingTopics(data);
@@ -196,7 +201,7 @@ export default function App() {
       if (token) {
         headers['Authorization'] = `Bearer ${token}`;
       }
-      const res = await fetch('/api/history', { headers });
+      const res = await fetch(apiUrl('/api/history'), { headers });
       if (res.ok) {
         const data = await res.json();
         setHistory(data);
@@ -210,7 +215,7 @@ export default function App() {
     e.preventDefault();
     setAuthError('');
     try {
-      const res = await fetch('/api/auth/login', {
+      const res = await fetch(apiUrl('/api/auth/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: authUsername, password: authPassword })
@@ -236,7 +241,7 @@ export default function App() {
     e.preventDefault();
     setAuthError('');
     try {
-      const res = await fetch('/api/auth/register', {
+      const res = await fetch(apiUrl('/api/auth/register'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -266,7 +271,7 @@ export default function App() {
 
   const handleGoogleLoginSuccess = async (response) => {
     try {
-      const res = await fetch('/api/auth/google', {
+      const res = await fetch(apiUrl('/api/auth/google'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id_token: response.credential })
@@ -290,7 +295,7 @@ export default function App() {
     const token = localStorage.getItem('token');
     if (token) {
       try {
-        await fetch('/api/auth/logout', {
+        await fetch(apiUrl('/api/auth/logout'), {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -322,7 +327,7 @@ export default function App() {
 
     // Start Server-Sent Events stream
     const token = localStorage.getItem('token');
-    let url = `/api/analyze?query=${encodeURIComponent(searchQuery)}`;
+    let url = apiUrl(`/api/analyze?query=${encodeURIComponent(searchQuery)}`);
     if (token) {
       url += `&token=${token}`;
     }
@@ -434,7 +439,7 @@ export default function App() {
       if (token) {
         headers['Authorization'] = `Bearer ${token}`;
       }
-      await fetch(`/api/history/${id}`, { method: 'DELETE', headers });
+      await fetch(apiUrl(`/api/history/${id}`), { method: 'DELETE', headers });
       fetchHistory();
       if (currentReport && currentReport.id === id) {
         setCurrentReport(null);
