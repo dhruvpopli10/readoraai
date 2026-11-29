@@ -35,6 +35,15 @@ def _configured_origins() -> List[str]:
     raw = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
     return [origin.strip() for origin in raw.split(",") if origin.strip()]
 
+@app.get("/")
+async def api_root():
+    return {
+        "service": "Veritas AI API",
+        "status": "running",
+        "health": "/health",
+        "docs": "/docs",
+    }
+
 # Configure CORS
 app.add_middleware(
     CORSMiddleware,
